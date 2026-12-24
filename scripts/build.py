@@ -93,7 +93,19 @@ def render_page(page, tool, asset_prefix):
         page = page.replace(placeholder, markup if on_coolcode else "")
     if re.search(r"\{\{[A-Z_]+\}\}", page):
         raise ValueError("Unresolved template placeholder in web/index.html")
-    return add_search_metadata(page, tool)
+    datasets = []
+    if slug == "daybudget":
+        edition = json.loads((ROOT / "web/config.json").read_text())["edition"]
+        datasets.append({
+            "@type": "Dataset", "@id": edition["source"], "url": edition["source"],
+            "name": edition["title"], "datePublished": edition["released"],
+            "temporalCoverage": edition["year"], "spatialCoverage": "Canada (ten provinces)",
+            "creator": {"@type": "Organization", "name": "Statistics Canada"},
+            "license": "https://www.statcan.gc.ca/en/reference/licence",
+            "distribution": {"@type": "DataDownload", "contentUrl": edition["zip"],
+                             "encodingFormat": "application/zip"},
+        })
+    return add_search_metadata(page, tool, category="EducationalApplication", datasets=datasets)
 
 
 def build(root=ROOT):

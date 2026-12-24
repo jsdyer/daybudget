@@ -1,0 +1,37 @@
+{
+  "edition": {
+    "year": "2022",
+    "released": "2024-06-05",
+    "captured": "2026-12-24",
+    "table": "45100104",
+    "title": "Daily average time spent on various activities, by age group and gender, 2022",
+    "source": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=4510010401",
+    "zip": "https://www150.statcan.gc.ca/n1/tbl/csv/45100104-eng.zip",
+    "hashes": {
+      "45100104.csv": "3ce8016ae1e5916ed2865e61b1f30fb40c200bfcca0325144b617852bf18e194",
+      "45100104_MetaData.csv": "e601e9d3b0b6c3bb5b6e24b346f33f0f80b4931405b0d2f4b521cdd45813cff6"
+    }
+  },
+  "defaultActivity": "5",
+  "categories": [
+    ["1", "Sleep & care", "#ad9bff", "Include naps, resting, personal hygiene and getting dressed."],
+    ["4", "Food & drink", "#ffad71", "Count meals, snacks and lunch breaks. Cooking goes under unpaid work."],
+    ["5", "Paid work", "#7aedd0", "Include job hunting, paid training and self-employment. Count your commute under travel."],
+    ["6", "Learning", "#f4dd64", "Classes, homework, tutoring and personal development."],
+    ["7", "Travel", "#76c5ff", "All travel between activities, including walking to work or school."],
+    ["11", "Unpaid work", "#ff91b5", "Housework, shopping and caring for children or adults in your household or family."],
+    ["16", "Socializing", "#f3aacd", "Include visits, calls, texts and conversations on social media."],
+    ["17", "Helping others", "#83d9ef", "Helping another household, community work or volunteering."],
+    ["18", "Community & faith", "#fdb887", "Civic and religious activities, ceremonies and community events."],
+    ["19", "Sport & exercise", "#c7e674", "Exercise for its own sake, including a recreational walk."],
+    ["20", "Active leisure", "#fcd369", "Hobbies, games, making art and general computer or internet use."],
+    ["23", "Passive leisure", "#73b1fa", "Watching TV or video, reading and listening to music or podcasts."],
+    ["26", "Other", "#d1cff0", "Waiting, thinking, free time and other activities."]
+  ],
+  "presets": {
+    "work": ["Workday", [510,90,450,0,60,120,45,0,0,30,45,90,0]],
+    "study": ["Study day", [540,90,90,300,60,60,90,0,0,45,60,105,0]],
+    "off": ["Day off", [585,105,0,0,45,180,120,30,0,60,150,135,30]],
+    "blank": ["Start empty", [0,0,0,0,0,0,0,0,0,0,0,0,0]]
+  }
+}

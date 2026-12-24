@@ -1,16 +1,26 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "daybudget",
+  "title": "Day Budget",
+  "description": "Build your own 24-hour day and compare it with the 2022 Canadian Time Use Survey by age, region and gender.",
+  "category": "explorers",
+  "tags": [
+    "Statistics Canada",
+    "Time Use Survey",
+    "2022",
+    "day planner",
+    "work",
+    "unpaid work",
+    "sleep",
+    "leisure",
+    "time budget"
+  ],
+  "icon": "clock",
+  "url": "/daybudget/",
+  "source": "https://github.com/jsdyer/daybudget",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "mode": "snapshot",
+    "detail": "Statistics Canada’s 2022 Time Use Survey reports daily averages and participation for people aged 15 and over in the ten provinces. Your editable day stays in this tab."
   }
 }

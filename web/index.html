@@ -1,40 +1,128 @@
 <!doctype html>
-<html lang="en-CA" data-theme="forest">
+<html lang="en-CA" data-theme="orchid">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="{{DESCRIPTION}}">
-  <title>{{TITLE}} · CoolCode</title>
+  <title>Where does your day go? Compare time use in Canada · CoolCode</title>
+  <link rel="icon" href="./icon.svg">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
   {{VISIT_COUNTER}}
 </head>
 <body data-tool-id="{{TOOL_ID}}">
   <a class="skip" href="#main">Skip to content</a>
-  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="{{SOURCE_URL}}">Source &amp; instructions ↗</a></header>
+  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="#method">About the numbers</a></header>
   <main id="main">
-    <h1>{{TITLE}}</h1>
-    <p class="intro">{{DESCRIPTION}}</p>
-    {{COMMITMENTS}}
-    <section aria-labelledby="example-title">
-      <h2 id="example-title">Remove duplicate lines</h2>
-      <p>Edit the city names or paste your own list, one item per line. The first copy of each line keeps its place.</p>
-      <p id="status" role="status" aria-live="polite">3 unique lines. 1 duplicate removed.</p>
-      <div class="panels">
-        <div><label for="input">Original lines</label><textarea id="input" rows="5" maxlength="100000" spellcheck="false" placeholder="Paste one item per line">Halifax
-Langley
-Halifax
-Vancouver</textarea></div>
-        <div><label for="output">Cleaned lines</label><textarea id="output" rows="5" readonly spellcheck="false">Halifax
-Langley
-Vancouver</textarea></div>
+    <div class="intro">
+      <svg viewBox="0 0 108 82" aria-hidden="true">
+        <g stroke="#ffcf65" stroke-width="4" stroke-linecap="round">
+          <path d="M41 4v6M15 15l5 5M4 41h7M15 67l5-5M67 15l-5 5M78 41h-6"/>
+          <circle cx="41" cy="41" r="23" fill="#ffcf65"/>
+        </g>
+        <path d="M33 35v4m15-4v4m-11 8q4 5 9 0" fill="none" stroke="#261f50" stroke-linecap="round" stroke-width="3"/>
+        <path d="M45 76a10 10 0 0 1 0-20 17 17 0 0 1 32-4 12 12 0 0 1 15 8 8 8 0 0 1 0 16Z" fill="#afa4ff"/>
+        <path d="M63 62q3 4 6 0m6 0q3 4 6 0" fill="none" stroke="#281e54" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M90 8l3 8 7 3-7 3-3 8-3-8-7-3 7-3Z" fill="#75e8c5"/>
+      </svg>
+      <h1>{{TITLE}}</h1>
+      <div><p>{{DESCRIPTION}}</p>
+        {{COMMITMENTS}}
       </div>
-      <div class="actions"><button id="sample" type="button">Restore example</button><button id="clear" type="button">Clear</button><button id="copy" type="button" hidden>Copy result</button></div>
-      <noscript><p>This tool needs JavaScript to process your text. The source is available above.</p></noscript>
+    </div>
+    <p id="loading" role="status">Opening the time diaries…</p>
+    <noscript>Enable JavaScript to build your day. The source table is linked below.</noscript>
+    <div id="tool" hidden>
+      <div class="workspace">
+        <section id="build">
+          <div class="line"><h2><span class="step">1</span> Build your day</h2><a href="#compare">Compare ↓</a></div>
+          <p class="sub" id="example">Drag the white handle or edit the minutes below.</p>
+          <div id="presets" class="tabs" role="group" aria-label="Example days"></div>
+          <div id="face">
+            <svg id="clock" viewBox="-170 -170 340 340" aria-hidden="true">
+              <circle r="124" fill="none" stroke="#3b3564" stroke-width="39"/>
+              <g id="slices" transform="rotate(-90)"></g><g id="ticks"></g>
+              <g id="knob">
+                <circle r="25" fill="transparent"/>
+                <circle r="13" fill="white" stroke="#171335" stroke-width="3"/>
+                <path d="M-3 -5v10 M3 -5v10" fill="none" stroke="#171335" stroke-width="2.5" stroke-linecap="round"/>
+              </g>
+            </svg>
+            <div class="center">
+              <span class="kicker" id="dayLabel"></span>
+              <strong id="total"></strong>
+              <span id="balance" role="status"></span>
+            </div>
+          </div>
+          <div class="edit">
+            <label for="activity">Pick an activity or tap a slice</label>
+            <select id="activity"></select>
+            <div class="duration">
+              <button id="minus" aria-label="Subtract 15 minutes">−15m</button>
+              <label><input type="number" inputmode="numeric" id="hours" min="0" max="24" aria-label="Hours">h</label>
+              <label><input type="number" inputmode="numeric" id="mins" min="0" max="59" aria-label="Minutes">m</label>
+              <button id="plus" aria-label="Add 15 minutes">+15m</button>
+            </div>
+            <input type="range" min="0" max="1440" step="1" id="slider" aria-label="Minutes for this activity">
+            <div class="scale" aria-hidden="true"><span>0</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div>
+            <p id="explain"></p>
+            <button id="finish" hidden></button>
+            <p id="overflow" hidden>The ring shows the full plan scaled to fit. Cut time to reach 24 hours.</p>
+          </div>
+        </section>
+        <section id="compare">
+          <div class="line"><h2><span class="step">2</span> Compare days</h2><a href="#build">Edit ↑</a></div>
+          <p class="sub">Daily averages across a seven-day week · <a href="#method">2022 survey</a></p>
+          <div class="filters">
+            <label>Place<select id="region"></select></label>
+            <label>Age<select id="age"></select></label>
+            <label>Gender<select id="gender"></select></label>
+          </div>
+          <div class="tabs" role="group" aria-label="Whose average?">
+            <button id="everyone">Everyone</button>
+            <button id="participants">People who did it</button>
+          </div>
+          <p id="basis" role="status"></p>
+          <div class="key"><span>Activity</span><span><i></i>My day</span><span><i></i>Survey</span></div>
+          <div id="rows"></div>
+          <p class="fine">Tap a row for a closer look. <b>E</b> use caution · <b>F</b> withheld · <b>0s</b> rounded to zero</p>
+          <a href="#focus" id="closer"></a>
+        </section>
+      </div>
+      <section id="focus">
+        <div class="line"><h2 id="subject" tabindex="-1"></h2><a href="#build">Edit time ↑</a></div>
+        <p class="sub" id="which"></p>
+        <p id="difference" role="status"></p>
+        <div id="stats"></div>
+        <div id="parts"></div>
+        <div class="tools">
+          <button id="copy">Copy survey link</button>
+          <button id="csv">Download group CSV ↓</button>
+          <span class="fine">Both exclude your custom times.</span>
+        </div>
+        <p id="copied" role="status"></p>
+      </section>
+      <section id="story">
+        <h2>When does unpaid work take more time?</h2>
+        <p>Paid work versus family care, shopping and chores. Daily averages for everyone in each age group across Canada in 2022, including people who spent no time on the activity.</p>
+        <div id="pairs"></div>
+        <p class="fine">Pick a card to explore that group. Different people answered at each age, so these figures cannot tell you how your own day will change.</p>
+      </section>
+    </div>
+    <section id="method">
+      <h2>Inside the time diaries</h2>
+      <p>Source &nbsp; <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=4510010401">Statistics Canada, Time Use Survey 2022, table 45-10-0104-01</a>. Released 5 June 2024. <span id="capture"></span> Adapted under the <a href="https://www.statcan.gc.ca/en/reference/licence">Statistics Canada Open Licence</a>. <a href="https://www150.statcan.gc.ca/n1/tbl/csv/45100104-eng.zip">Original CSV (ZIP) ↓</a></p>
+      <p>People aged 15 and older in the ten provinces reported activities on a reference day. The estimates exclude people living in institutions. Atlantic covers the four Atlantic provinces. The Prairies include Manitoba, Saskatchewan and Alberta. Statistics Canada includes some non-binary respondents in each of Men+ and Women+ to protect confidentiality.</p>
+      <details><summary>How to read the clock, estimates and flags</summary>
+        <p>Count each minute once. The clock shows amounts in category order. The examples are invented and you can change every minute. They are neither recommendations nor real diaries. Bars compare the same activity on a common scale across all rows.</p>
+        <p>Everyone includes zero-time days. People who did it includes only respondents doing each activity on their reference day. This group changes from row to row. Participation is the percentage who did it. Survey estimates are rounded independently to tenths of an hour (six minutes) and may not add up to 24 hours. Details within a category may omit some activities and never add time to the clock.</p>
+        <p>95% confidence intervals show sampling uncertainty. Differences are descriptive. E warns of a less reliable estimate. F means the estimate was too unreliable to publish. 0s means a nonzero estimate rounded to zero. Neither F nor 0s is treated as zero here. CSV row numbers include the header. The selected group download includes all activities and both kinds of averages, plus participation, flags and intervals.</p>
+      </details>
+      <p><strong>Privacy.</strong> Your minutes stay in this tab and clear on reload. The survey link includes group, activity, view and starting example. The page loads a bundled copy of the data. No request goes to Statistics Canada unless you open a source link.</p>
+      <p>Keep exploring &nbsp; <a href="https://coolcode.ca/householdrewind/">Step inside Canadian homes across decades →</a></p>
     </section>
     <!-- common-use-links -->
-    <aside aria-label="Privacy"><strong>Stays on your device.</strong> The browser processes your text in this tab. Reloading clears it.</aside>
   </main>
-  <footer>Part of <a href="https://coolcode.ca/">the CoolCode collection</a>. {{ISSUE_LINK}}</footer>
+  <footer><a href="{{SOURCE_URL}}">Source &amp; instructions ↗</a> {{ISSUE_LINK}}</footer>
 </body>
 </html>
