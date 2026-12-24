@@ -14,7 +14,7 @@
     "leisure",
     "time budget"
   ],
-  "icon": "clock",
+  "icon": "moon-star",
   "url": "/daybudget/",
   "source": "https://github.com/jsdyer/daybudget",
   "hosting": "project",
