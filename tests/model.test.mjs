@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from "node:fs";
-import {balance, DAY, duration, estimate, groupCSV, readLink, segments, shareLink, total} from "../web/model.mjs";
+import {balance, biggestGap, byAge, chartActivity, trade, DAY, duration, estimate, groupCSV, readLink, segments, shareLink, total} from "../web/model.mjs";
 const read = path => JSON.parse(readFileSync(new URL("../web/"+path,import.meta.url)));
 const config = read("config.json");
 const data = read("data/2022.json");
@@ -66,4 +66,45 @@ test("new examples are shareable without personal times, unsafe keys ignored",()
   assert.equal(csv.trim().split("\r\n").length,79);
   assert.ok(csv.includes('"Atlantic"'));
   assert.ok(csv.includes('"Unpaid household work (household or family)","Unpaid work activities"'));
+});
+
+test("swaps conserve minutes on full, incomplete and overfilled days",()=>{
+  for (const day of [[90,30,1320],[90,30,0],[90,30,1440]]) {
+    const original=[...day];
+    const next=trade(day,0,1,17,6);
+    assert.deepEqual(next.plan,[73,47,day[2]]);
+    assert.equal(total(next.plan),total(day));
+    assert.equal(next.weekly,102);
+    assert.deepEqual(trade(next.plan,1,0,17,1).plan,day);
+    assert.deepEqual(day,original);
+  }
+  for(const args of [[0,0,1,1],[1,0,5,1],[0,1,0,1],[0,1,2.5,1],[0,1,1,8],[0,1,1,NaN],[-1,1,1,1]]){
+    assert.ok(trade([5,0],...args).error);
+  }
+  assert.ok(trade([30,1439],0,1,2,1).error);
+  assert.equal(trade([1440,0],0,1,1440,7).weekly,10080);
+});
+
+test("gap uses a complete plan and valid estimates, including caution flags",()=>{
+  const series=[{value:null,flag:"F"},{value:90,flag:"E"},{value:12,flag:""}];
+  assert.deepEqual(biggestGap([1320,10,110],series),{index:2,gap:98,flag:""});
+  assert.deepEqual(biggestGap([1420,10,10],series),{index:1,gap:-80,flag:"E"});
+  assert.equal(biggestGap([1320,10,100],series),null);
+});
+
+test("age chart matches the TV series, all 26 activities, denominators and flags",()=>{
+  const state=readLink("",config,data);
+  assert.equal(chartActivity("#chart=13",config,data),"13");
+  assert.equal(chartActivity("#chart=constructor",config,data),"24");
+  assert.deepEqual(byAge(config,data,state,"24").map(r=>r.value),[72,72,60,78,126,180]);
+  for (const key of Object.keys(data.activities)) {
+    for (const participants of [true,false]) {
+      for (const row of byAge(config,data,{...state,participants,region:"6",gender:"3"},key)) {
+        const source = data.groups["6."+row.age+".3"][key][Number(participants)];
+        assert.equal(row.row,source[0]);
+        assert.equal(row.flag,source[3]);
+        if (["0s","F"].includes(row.flag)) assert.equal(row.value,null);
+      }
+    }
+  }
 });

@@ -1,4 +1,4 @@
-import {DAY, balance, clamp, duration, estimate, groupCSV, readLink, segments, shareLink, total} from "./model.mjs";
+import {DAY, balance, byAge, chartActivity, biggestGap, trade, clamp, duration, estimate, groupCSV, readLink, segments, shareLink, total} from "./model.mjs";
 
 const $ = id => document.getElementById(id);
 const el = (tag, text="", className="") => {
@@ -32,9 +32,121 @@ function mount(config, data) {
   let day = [...presets[state.preset][1]];
   const getIndex = () => categories.findIndex(([key]) => key === state.activity);
   const cohort = () => [state.region,state.age,state.gender].join(".");
-  const setLink = () => history.replaceState(null, "", shareLink(state));
+  let chart = chartActivity(location.hash,config,data);
+  const setLink = (showChart=false) => history.replaceState(null, "",
+    shareLink(state) + (showChart ? "&chart="+chart : ""));
   const group = () => data.groups[cohort()];
   const average = k => estimate(group()[k][Number(state.participants)]);
+  // Store only plan edits in memory. A continuous pointer gesture is one undo.
+  const edits = [];
+  let completed = null;
+  let grouping = false, saved = false;
+  function remember() {
+    if (grouping && saved) return;
+    saved = true;
+    completed = null;
+    edits.push({day:[...day], preset:state.preset, activity:state.activity});
+    $("feedback").textContent = "";
+  }
+  function startGesture() { grouping = true; saved = false; }
+  function endGesture() { grouping = false; }
+  $("undo").onclick = () => {
+    if (!edits.length) return;
+    const previous = edits.pop();
+    completed = null;
+    day = previous.day;
+    update({activity:previous.activity, preset:previous.preset});
+    $("feedback").textContent = "Previous day restored.";
+  };
+
+  for (const key of ["from","to"]) {
+    for (const [id,name] of categories) $(key).add(new Option(name,id));
+  }
+  function setDefaults() {
+    const {from,to,minutes,days} = config.trade;
+    $("from").value = from;
+    $("to").value = to;
+    $("amount").value = minutes;
+    $("days").value = days;
+  }
+  setDefaults();
+  function selection() {
+    const from = $("from").selectedIndex, to = $("to").selectedIndex;
+    const amount = $("amount").valueAsNumber, days = $("days").valueAsNumber;
+    return {from,to,amount,days,...trade(day,from,to,amount,days)};
+  }
+  function renderTrade() {
+    const {from,to,amount,days,plan,weekly,error} = selection();
+    const before = completed ?? day;
+    const afterPlan = completed ? day : plan;
+    const empty = total(day) === 0;
+    $("idea").textContent = empty ? "Add time on the clock below" : completed ? "✓ Moved " + duration(amount) : $("from").value === "23" && $("to").value === "19"
+      ? "Trade TV time for a walk?" : "Swap time";
+    $("week").textContent = empty ? "After that you can move minutes between activities." : !completed && error ? error :
+      duration(completed ? amount*days : weekly) + " a week · " + days + (days===1 ? " day" : " days") + " × " + duration(amount);
+    $("move").disabled = !!error;
+    $("move").textContent = completed ? "Move again" : error ? "Move time" : "Move " + duration(amount);
+    $("preview").replaceChildren();
+    if (empty) return;
+    const scale = day[from]+day[to] || 1;
+    for (const i of [from,to]) {
+      const [,name,colour] = categories[i];
+      const line = el("div","","swapRow");
+      line.style.setProperty("--swatch",colour);
+      const bar = el("span","","bar");
+      bar.setAttribute("aria-hidden","true");
+      const steady = el("i"), moving = el("i");
+      width(steady, afterPlan ? Math.min(before[i],afterPlan[i]) : before[i], scale);
+      width(moving, afterPlan ? amount : 0, scale);
+      bar.append(steady,moving);
+      const after = afterPlan ? " → " + duration(afterPlan[i]) : "";
+      line.append(el("span",name),bar,el("b",duration(before[i]) + after));
+      $("preview").append(line);
+    }
+  }
+  function changeTrade() {
+    completed = null;
+    $("feedback").textContent = "";
+    renderTrade();
+  }
+  $("settings").oninput = changeTrade;
+  $("customize").onclick = () => {
+    const open = $("settings").hidden;
+    $("settings").hidden = !open;
+    $("customize").setAttribute("aria-expanded",String(open));
+    $("customize").textContent = open ? "Done" : "Change";
+  };
+  $("defaultTrade").onclick = () => { setDefaults(); changeTrade(); };
+  $("reverse").onclick = () => {
+    [$("from").value,$("to").value] = [$("to").value,$("from").value];
+    changeTrade();
+  };
+  $("move").onclick = () => {
+    const {plan,to} = selection();
+    if (!plan) return;
+    remember();
+    completed = day;
+    day = plan;
+    update({activity:categories[to][0]});
+    $("feedback").textContent = categories[to][1] + " now totals " + duration(day[to]) + "." +
+      (selection().error ? " Change the swap to move more time." : "");
+  };
+
+  function renderGap() {
+    const gap = biggestGap(day,items.map(({id})=>average(id)));
+    $("gap").hidden = !gap;
+    if (!gap) return;
+    const {name,id} = items[gap.index];
+    const label = name + " · " + duration(Math.abs(gap.gap)) +
+      (gap.gap < 0 ? " below" : " above") + " average" + (gap.flag==="E" ? " (use caution)" : "");
+    $("gap").replaceChildren(el("span","Biggest gap","kicker"),el("strong",label),el("b","→"));
+    $("gap").onclick = () => {
+      update({activity:id});
+      goTo("focus");
+    };
+  }
+
+
   const modified = () => presets[state.preset][1].some((n,i) => n !== day[i]);
 
   for (const [id, labels] of Object.entries({age:data.ages,region:data.regions,gender:data.genders})) {
@@ -50,6 +162,7 @@ function mount(config, data) {
     const button = el("button", name);
     button.dataset.preset = id;
     button.onclick = () => {
+      if (modified() || state.preset !== id) remember();
       day = [...minutes];
       update({preset:id});
     };
@@ -84,6 +197,21 @@ function mount(config, data) {
     return {index,id,name,arc,row,mine,theirs,myValue,surveyValue};
   });
 
+  // Keep the survey filter fragment intact when moving within the page.
+  function goTo(id) {
+    const target = $(id);
+    target.tabIndex = -1;
+    target.scrollIntoView({block:"start"});
+    target.focus({preventScroll:true});
+  }
+  for (const a of document.querySelectorAll('a[href^="#"]')) {
+    if (!$(a.hash.slice(1))) continue;
+    a.addEventListener("click",event=>{
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      goTo(a.hash.slice(1));
+    });
+  }
   function renderPlan() {
     const sum = total(day);
     const left = DAY - sum, index = getIndex(), value = day[index];
@@ -94,7 +222,11 @@ function mount(config, data) {
     $("balance").textContent = !left ? "✓ All 24 hours fit" : duration(Math.abs(left)) + (left < 0 ? " over" : " left");
     $("balance").className = left < 0 ? "over" : left > 0 ? "left" : "";
     $("total").textContent = duration(sum);
-    $("total").className = sum > 5999 ? "large" : "";
+    $("chosen").textContent = name;
+    $("duration").textContent = duration(value);
+    $("undo").disabled = !edits.length;
+    renderTrade();
+    renderGap();
     $("overflow").hidden = left >= 0;
     $("build").style.setProperty("--ink",colour);
     $("hours").value = Math.floor(value/60);
@@ -169,6 +301,56 @@ function mount(config, data) {
     $("copied").textContent = "";
   }
 
+  for (const [id,field] of [["chartRegion","region"],["chartGender","gender"]]) {
+    for (const option of $(field).options) $(id).add(new Option(option.text,option.value));
+    $(id).onchange = () => update({[field]:$(id).value},true);
+  }
+  for (const [id,name] of categories) {
+    $("chart").add(new Option(name,id));
+    for (const child of Object.keys(data.parent).filter(key=>data.parent[key]===id)) {
+      $("chart").add(new Option("↳ " + data.activities[child],child));
+    }
+  }
+  $("chart").onchange = () => { chart = $("chart").value; update({},true); };
+  $("chartAll").onclick = () => update({participants:false},true);
+  $("chartParticipants").onclick = () => update({participants:true},true);
+  $("bands").style.setProperty("--count",config.ageChart.bands.length);
+  const bands = config.ageChart.bands.map(age=>{
+    const button = el("button");
+    const value = el("b"), line = el("i");
+    const track = el("span");
+    track.append(line);
+    button.append(value,track,el("span",$("age").querySelector('[value="'+age+'"]').textContent));
+    button.onclick = () => update({age},true);
+    $("bands").append(button);
+    return {button,value,line};
+  });
+  function renderAges() {
+    $("chart").value = chart;
+    $("chartRegion").value = state.region;
+    $("chartGender").value = state.gender;
+    selected($("chartAll"),!state.participants);
+    selected($("chartParticipants"),state.participants);
+    $("chartStatus").textContent = "";
+    $("ageTitle").textContent = data.activities[chart] + (state.participants
+      ? " · People who did this activity" : " · Includes zero-time days");
+    const results = byAge(config,data,state,chart);
+    const max = Math.max(1,...results.map(r=>r.value??0));
+    const colour = categories.find(([id])=>id===(data.parent[chart]||chart))[2];
+    $("bands").style.setProperty("--ink",colour);
+    results.forEach(({age,value,label},i)=>{
+      const item = bands[i];
+      selected(item.button,state.age===age);
+      item.value.textContent = label;
+      item.button.setAttribute("aria-label",data.ages[age]+", "+label);
+      item.line.style.height = (value===null ? 0 : value/max*100) + "%";
+    });
+    const point = results.find(item=>item.age===state.age);
+    $("evidence").textContent = point
+      ? [data.ages[point.age],point.label,"95% interval "+point.interval,"Row "+point.row,point.vector].join(" · ")
+      : "Choose a bar to see the source row and update the age in Compare days.";
+  }
+
   function render() {
     for (const id of ["activity","region","age","gender"]) $(id).value = state[id];
     selected($("participants"), state.participants);
@@ -178,13 +360,15 @@ function mount(config, data) {
       : "Includes people who spent zero time. Rounded averages may not add up to 24 hours.";
     renderPlan();
     renderDetail();
+    renderAges();
   }
-  function update(patch) {
+  function update(patch,showChart=false) {
     Object.assign(state, patch);
-    setLink();
+    setLink(showChart);
     render();
   }
   function setMinutes(value) {
+    if (clamp(value) !== day[getIndex()]) remember();
     day[getIndex()] = clamp(value);
     renderPlan();
   }
@@ -198,6 +382,7 @@ function mount(config, data) {
   knob.onpointerdown = event => {
     if (drag || event.button !== 0) return;
     knob.setPointerCapture(event.pointerId);
+    startGesture();
     drag = {angle:angle(event), minutes:day[getIndex()], max:balance(day,getIndex()), id:event.pointerId};
   };
   knob.onpointermove = event => {
@@ -209,7 +394,10 @@ function mount(config, data) {
     drag.minutes = Math.min(drag.max,Math.max(0,drag.minutes + turn*DAY));
     setMinutes(drag.minutes);
   };
-  knob.onlostpointercapture = () => { drag = null; };
+  knob.onlostpointercapture = () => { drag = null; endGesture(); };
+  $("slider").onpointerdown = startGesture;
+  $("slider").onlostpointercapture = endGesture;
+  for (const event of ["pointerup","pointercancel","blur"]) addEventListener(event,endGesture);
   $("activity").onchange = () => update({activity:$("activity").value});
   $("slider").oninput = () => setMinutes(Number($("slider").value));
   $("hours").onchange = () => setMinutes(Math.max(0,Math.trunc(Number($("hours").value)))*60 + day[getIndex()]%60);
@@ -225,15 +413,18 @@ function mount(config, data) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href),10000);
   };
-  $("copy").onclick = async () => {
-    setLink();
+  async function copySurvey(showChart) {
+    setLink(showChart);
+    const status = $(showChart ? "chartStatus" : "copied");
     try {
       await navigator.clipboard.writeText(location.href);
-      $("copied").textContent = "Survey link copied.";
+      status.textContent = showChart ? "Age chart link copied." : "Survey link copied.";
     } catch {
-      $("copied").textContent = "Copy this survey link • " + location.href;
+      status.textContent = "Copy this survey link • " + location.href;
     }
-  };
+  }
+  $("copy").onclick = () => copySurvey(false);
+  $("shareChart").onclick = () => copySurvey(true);
 
   for (const age of ["5","8"]) {
     const button = el("button");
@@ -259,14 +450,20 @@ function mount(config, data) {
   addEventListener("hashchange", () => {
     if (!location.hash.includes("=")) return;
     const next = readLink(location.hash,config,data);
-    if (state.preset !== next.preset) day = [...presets[next.preset][1]];
+    if (state.preset !== next.preset) {
+      remember();
+      day = [...presets[next.preset][1]];
+    }
     state = next;
+    chart = chartActivity(location.hash,config,data);
     render();
+    if (new URLSearchParams(location.hash.slice(1)).has("chart")) goTo("ages");
   });
   render();
   $("loading").hidden = true;
   $("tool").hidden = false;
-  if (["#compare","#focus","#build","#story","#method"].includes(location.hash)) {
+  if (new URLSearchParams(location.hash.slice(1)).has("chart")) goTo("ages");
+  else if (["#ages","#compare","#trade","#focus","#build","#story","#method"].includes(location.hash)) {
     $(location.hash.slice(1)).scrollIntoView();
   }
 }

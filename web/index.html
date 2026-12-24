@@ -12,7 +12,7 @@
 </head>
 <body data-tool-id="{{TOOL_ID}}">
   <a class="skip" href="#main">Skip to content</a>
-  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="#method">About the numbers</a></header>
+  <header><a href="https://coolcode.ca/">← CoolCode.ca</a><a href="#ages">Explore by age ↓</a><a href="#method">About the numbers</a></header>
   <main id="main">
     <div class="intro">
       <svg viewBox="0 0 108 82" aria-hidden="true">
@@ -36,8 +36,31 @@
       <div class="workspace">
         <section id="build">
           <div class="line"><h2><span class="step">1</span> Build your day</h2><a href="#compare">Compare ↓</a></div>
-          <p class="sub" id="example">Drag the white handle or edit the minutes below.</p>
+          <div class="line example">
+            <span id="dayLabel" class="kicker"></span>
+            <button id="undo" disabled>↶ Undo</button>
+          </div>
           <div id="presets" class="tabs" role="group" aria-label="Example days"></div>
+          <div id="trade">
+            <div class="line">
+              <h3 id="idea">Swap time</h3>
+              <button id="customize" aria-expanded="false" aria-controls="settings">Change</button>
+            </div>
+            <div id="settings" hidden>
+              <label>Take from<select id="from"></select></label>
+              <label>Give to<select id="to"></select></label>
+              <label>Minutes<input id="amount" type="number" inputmode="numeric" min="1" max="1440"></label>
+              <label>Days a week<input id="days" type="number" inputmode="numeric" min="1" max="7"></label>
+              <button id="reverse">⇄ Reverse</button>
+              <button id="defaultTrade">Reset swap</button>
+            </div>
+            <div id="preview"></div>
+            <div class="line action">
+              <button id="move" aria-describedby="preview week"></button>
+              <span id="week"></span>
+            </div>
+            <p id="feedback" role="status"></p>
+          </div>
           <div id="face">
             <svg id="clock" viewBox="-170 -170 340 340" aria-hidden="true">
               <circle r="124" fill="none" stroke="#3b3564" stroke-width="39"/>
@@ -49,13 +72,14 @@
               </g>
             </svg>
             <div class="center">
-              <span class="kicker" id="dayLabel"></span>
-              <strong id="total"></strong>
+              <span id="chosen"></span>
+              <strong id="duration"></strong>
+              <span id="summary"><span id="total"></span> planned</span>
               <span id="balance" role="status"></span>
             </div>
           </div>
           <div class="edit">
-            <label for="activity">Pick an activity or tap a slice</label>
+            <label for="activity">Tap a slice, drag the handle or edit here</label>
             <select id="activity"></select>
             <div class="duration">
               <button id="minus" aria-label="Subtract 15 minutes">−15m</button>
@@ -83,10 +107,11 @@
             <button id="participants">People who did it</button>
           </div>
           <p id="basis" role="status"></p>
+          <button id="gap" hidden></button>
           <div class="key"><span>Activity</span><span><i></i>My day</span><span><i></i>Survey</span></div>
           <div id="rows"></div>
           <p class="fine">Tap a row for a closer look. <b>E</b> use caution · <b>F</b> withheld · <b>0s</b> rounded to zero</p>
-          <a href="#focus" id="closer"></a>
+          <div class="line"><a href="#focus" id="closer"></a><a href="#ages">Chart by age ↓</a></div>
         </section>
       </div>
       <section id="focus">
@@ -102,6 +127,25 @@
         </div>
         <p id="copied" role="status"></p>
       </section>
+      <section id="ages">
+        <div class="line"><h2>How does time use vary by age?</h2><a href="#compare">Compare ↑</a></div>
+        <p class="sub">Daily averages across the week · <a href="#method">2022 Time Use Survey</a></p>
+        <div class="filters">
+          <label>Activity<select id="chart"></select></label>
+          <label>Place<select id="chartRegion"></select></label>
+          <label>Gender<select id="chartGender"></select></label>
+        </div>
+        <div class="tabs" role="group" aria-label="Age chart average">
+          <button id="chartAll">Everyone</button>
+          <button id="chartParticipants">People who did it</button>
+        </div>
+        <p id="ageTitle"></p>
+        <div id="bands" role="group" aria-label="Select an age to see the survey row"></div>
+        <p id="evidence" role="status"></p>
+        <p class="fine">Each bar covers a different group of people. The chart leaves out the overlapping 25–54 total. Select an age for its source row and 95% interval. Place, age, gender and averaging choices apply to both charts.</p>
+        <p class="fine"><b>E</b> use caution · <b>F</b> withheld · <b>0s</b> rounded to zero · <a href="https://www150.statcan.gc.ca/n1/tbl/csv/45100104-eng.zip">Original CSV (ZIP)</a></p>
+        <div class="tools"><button id="shareChart">Copy age chart link</button><span id="chartStatus" role="status"></span></div>
+      </section>
       <section id="story">
         <h2>When does unpaid work take more time?</h2>
         <p>Paid work versus family care, shopping and chores. Daily averages for everyone in each age group across Canada in 2022, including people who spent no time on the activity.</p>
@@ -114,11 +158,11 @@
       <p>Source &nbsp; <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=4510010401">Statistics Canada, Time Use Survey 2022, table 45-10-0104-01</a>. Released 5 June 2024. <span id="capture"></span> Adapted under the <a href="https://www.statcan.gc.ca/en/reference/licence">Statistics Canada Open Licence</a>. <a href="https://www150.statcan.gc.ca/n1/tbl/csv/45100104-eng.zip">Original CSV (ZIP) ↓</a></p>
       <p>People aged 15 and older in the ten provinces reported activities on a reference day. The estimates exclude people living in institutions. Atlantic covers the four Atlantic provinces. The Prairies include Manitoba, Saskatchewan and Alberta. Statistics Canada includes some non-binary respondents in each of Men+ and Women+ to protect confidentiality.</p>
       <details><summary>How to read the clock, estimates and flags</summary>
-        <p>Count each minute once. The clock shows amounts in category order. The examples are invented and you can change every minute. They are neither recommendations nor real diaries. Bars compare the same activity on a common scale across all rows.</p>
+        <p>Count each minute once. The clock shows amounts in category order. The examples are invented and you can change every minute. A swap moves time once in the displayed day. The weekly figure multiplies those minutes by the number of days you choose. Undo restores the previous plan, even after switching examples. The largest gap compares your completed day with the selected averages, skipping withheld and rounded-to-zero values. They are neither recommendations nor real diaries. Bars compare the same activity on a common scale across all rows.</p>
         <p>Everyone includes zero-time days. People who did it includes only respondents doing each activity on their reference day. This group changes from row to row. Participation is the percentage who did it. Survey estimates are rounded independently to tenths of an hour (six minutes) and may not add up to 24 hours. Details within a category may omit some activities and never add time to the clock.</p>
         <p>95% confidence intervals show sampling uncertainty. Differences are descriptive. E warns of a less reliable estimate. F means the estimate was too unreliable to publish. 0s means a nonzero estimate rounded to zero. Neither F nor 0s is treated as zero here. CSV row numbers include the header. The selected group download includes all activities and both kinds of averages, plus participation, flags and intervals.</p>
       </details>
-      <p><strong>Privacy.</strong> Your minutes stay in this tab and clear on reload. The survey link includes group, activity, view and starting example. The page loads a bundled copy of the data. No request goes to Statistics Canada unless you open a source link.</p>
+      <p><strong>Privacy.</strong> Your minutes and swap settings stay in this tab and clear on reload. The survey link includes group, activity, view and starting example. The page loads a bundled copy of the data. No request goes to Statistics Canada unless you open a source link.</p>
       <p>Keep exploring &nbsp; <a href="https://coolcode.ca/householdrewind/">Step inside Canadian homes across decades →</a></p>
     </section>
     <!-- common-use-links -->

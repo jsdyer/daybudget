@@ -57,6 +57,18 @@ export function estimate(series, percent=false) {
   return {row, vector, value, label, flag, interval, source: official(raw,flag)};
 }
 
+export function chartActivity(hash, config, data) {
+  const id = new URLSearchParams(hash.slice(1)).get("chart");
+  return Object.hasOwn(data.activities,id) ? id : config.ageChart.activity;
+}
+
+export function byAge(config, data, state, activity) {
+  return config.ageChart.bands.map(age => {
+    const sample = data.groups[[state.region,age,state.gender].join(".")];
+    return {age, ...estimate(sample[activity][Number(state.participants)])};
+  });
+}
+
 export function groupCSV(data, {region, age, gender}) {
   const group = data.groups[[region, age, gender].join(".")];
   const rows = [["year","region","age","gender","activity","included_in","statistic","unit",
@@ -69,4 +81,33 @@ export function groupCSV(data, {region, age, gender}) {
     });
   }
   return rows.map(line => line.map(cell => '"' + String(cell ?? "").replaceAll('"','""') + '"').join(",")).join("\r\n") + "\r\n";
+}
+
+// Preview one day without mutating the current plan. Only the projection repeats.
+export function trade(day, from, to, amount, days) {
+  if (![from,to].every(i=>Number.isInteger(i) && i>=0 && i<day.length) || from===to)
+    return {error:"Choose two different activities."};
+  if (!Number.isInteger(amount) || amount<1 || amount>DAY)
+    return {error:"Enter 1 to 1,440 whole minutes."};
+  if (!Number.isInteger(days) || days<1 || days>7)
+    return {error:"Enter 1 to 7 whole days."};
+  if (day[from]<amount)
+    return {error:"Only "+duration(day[from])+" available. Change the swap or add time first."};
+  if (day[to]+amount>DAY)
+    return {error:"That would put one activity over 24 hours."};
+  const plan=[...day];
+  plan[from]-=amount;
+  plan[to]+=amount;
+  return {plan, weekly:amount*days};
+}
+
+export function biggestGap(day, averages) {
+  if (total(day)!==DAY) return null;
+  let largest=null;
+  averages.forEach(({value,flag},index)=>{
+    if (value===null) return;
+    const gap=day[index]-value;
+    if (Math.abs(gap)>Math.abs(largest?.gap ?? 0)) largest={index,gap,flag};
+  });
+  return largest;
 }

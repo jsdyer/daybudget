@@ -1,14 +1,18 @@
 # Day Budget
 
-[Build a day](https://coolcode.ca/daybudget/) · [Ages 35–44](https://coolcode.ca/daybudget/#age=5&activity=5) · [Ages 65+](https://coolcode.ca/daybudget/#age=8&activity=5)
+[Build a day](https://coolcode.ca/daybudget/) · [TV and video by age](https://coolcode.ca/daybudget/#age=5&activity=23&chart=24) · [Ages 35–44](https://coolcode.ca/daybudget/#age=5&activity=5) · [Ages 65+](https://coolcode.ca/daybudget/#age=8&activity=5)
 
 By Jeffrey Dyer
 
 <!-- coolcode:guide -->
-Try a workday and switch paid work from Everyone to People who did it. The Canadian daily average changes from 3h 30m to 7h 48m because the first group also includes people who did no paid work that day. Choose an age and place to see both estimates, participation, confidence intervals and a group CSV.
+Trade half an hour of TV for a walk on the example workday. Five such swaps would shift 2h 30m a week. Undo the swap and switch paid work from Everyone to People who did it. Canada’s average rises from 3h 30m to 7h 48m when you leave out zero-time days. Explore by age charts all 26 activities.
 <!-- /coolcode:guide -->
 
-Start from an invented example or blank day. Pick any slice or activity, drag the dial or slider, enter hours and minutes or use the 15-minute buttons. The slider arrow keys change one minute at a time. If your day is short or long, the adjustment button assigns or removes the difference for that activity when possible. Other times stay put. Switching examples resets edits. The ring groups minutes by activity. It does not show start times. Empty space means unallocated time. Over 24 hours the ring scales to the full plan and displays the excess.
+Start from an invented example or blank day. Pick any slice or activity, drag the dial or slider, enter hours and minutes or use the 15-minute buttons. The slider arrow keys change one minute at a time. If your day is short or long, the adjustment button assigns or removes the difference for that activity when possible. Other times stay put.
+
+Use Change to try another pair of categories, a whole number of minutes and one to seven days per week. The preview shows both times after a single swap, with stripes for the minutes moving. The weekly amount assumes you repeat the swap on that many days. It never edits additional days. Undo restores the previous day and selection, including after switching examples. A completed day unlocks a link to its largest absolute difference from a published daily average. Ties use category order. Each comparison is descriptive, even when only participants are selected. The ring groups minutes by activity. It does not show start times. Empty space means unallocated time. Over 24 hours the ring scales to the full plan and displays the excess.
+
+Explore by age compares six non-overlapping bands for any of the 26 activities, including subcategories. For example, watching TV or videos averaged 1h per day among Canadians aged 35–44 and 3h for ages 65+, including zero-time days. Select a bar to see its row number and vector. The chart shares the two comparison groups, place, age and gender controls with Compare days. Its activity can differ from the editable category. Copy age chart link adds the survey activity ID to the link.
 
 The survey is bundled with the app. Minutes remain in memory until you reload the tab. The share link contains only the starting example, survey group, activity and comparison mode. The group download is generated locally and excludes your plan. The standard CoolCode page counter receives the tool ID. Opening a source link visits Statistics Canada.
 
@@ -25,7 +29,7 @@ Adapted from Statistics Canada, [2022 Time Use Survey, table 45-10-0104-01](http
 
 ## Expand or customize
 
-1. Edit [web/config.json](web/config.json). Each category lists the Statistics Canada activity ID, short name, colour and editor hint. Add another example to presets with a unique URL key, a display name and one integer minute count per category in the listed order. For a complete day use 1,440 minutes in total. Set defaultActivity to a top-level ID. The place, age and gender lists come directly from the source.
+1. Edit [web/config.json](web/config.json). Each category lists the Statistics Canada activity ID, short name, colour and editor hint. Add another example to presets with a unique URL key, a display name and one integer minute count per category in the listed order. For a complete day use 1,440 minutes in total. Set defaultActivity to a top-level ID. Set trade.from and trade.to to different top-level IDs, trade.minutes to 1–1440 and trade.days to 1–7. In ageChart, set activity to any published ID and bands to an ordered set of non-overlapping age IDs. The place, age and gender lists come directly from the source.
 2. Download the ZIP from edition.zip to a temporary file. Run the following from the repository root. The converter validates the uncompressed SHA-256 pins, labels, hierarchy, units, coverage and flags before replacing the checked snapshot. Builds use the checked snapshot offline. There is no scheduled data job.
 
 ```sh

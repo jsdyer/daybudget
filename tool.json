@@ -1,7 +1,7 @@
 {
   "id": "daybudget",
   "title": "Day Budget",
-  "description": "Build your own 24-hour day and compare it with the 2022 Canadian Time Use Survey by age, region and gender.",
+  "description": "Move time between activities on a 24-hour clock. Compare your day with Canada’s 2022 Time Use Survey.",
   "category": "explorers",
   "tags": [
     "Statistics Canada",
@@ -12,7 +12,10 @@
     "unpaid work",
     "sleep",
     "leisure",
-    "time budget"
+    "time budget",
+    "time management",
+    "exercise",
+    "age groups"
   ],
   "icon": "moon-star",
   "url": "/daybudget/",
